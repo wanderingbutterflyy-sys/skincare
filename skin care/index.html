@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skin care routine</title>
+<meta name="claude:search" content="A pink skin care checklist with morning and night tabs, a progress bar and a reset button.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#fde4ee;color:#6d3350;font:20px/1.4 Georgia,serif;text-align:center;padding:0 16px 16px}
+nav{display:flex;justify-content:center;gap:20px}
+button{font:18px Georgia,serif;border:1.5px solid #eeb0c8;background:#fff7fa;color:#6d3350;border-radius:99px;padding:11px 22px;cursor:pointer}
+button[aria-pressed=true]{background:#d9739c;border-color:#d9739c;color:#fff}
+#list{display:inline-block;text-align:left;margin:12px 0}
+label{display:flex;gap:18px;align-items:center;padding:8px 0;cursor:pointer}
+input{width:22px;height:22px;margin:0;accent-color:#d9739c}
+:checked+span{text-decoration:line-through;opacity:.55}
+.bar{max-width:220px;height:8px;margin:0 auto 6px;background:#f8cddd;border-radius:9px;overflow:hidden}
+#fill{height:100%;background:#d9739c;transition:width .3s}
+#count{font-size:15px;margin:0 0 10px}
+#reset{font-size:15px;padding:7px 18px}
+h1{margin:0;padding-top:18px;font:italic 30px Georgia,serif}
+.sub{margin:4px 0 14px}
+form{display:flex;gap:8px;max-width:300px;margin:0 auto 14px}
+#new{flex:1;min-width:0;width:100%;height:auto;font:16px Georgia,serif;border:1.5px solid #eeb0c8;border-radius:99px;padding:7px 14px}
+form button{font-size:15px;padding:7px 16px}
+.row{display:flex;align-items:center;gap:14px}.row label{flex:1}.row button{border:0;background:none;padding:4px 8px}
+</style></head><body>
+<h1>🎀 glow time 🎀</h1>
+<p class="sub">🌸 🫧 🧴 🫧 🌸</p>
+<nav><button id="am">☀️ morning</button><button id="pm">🌙 night</button></nav>
+<div><div id="list"></div></div>
+<form><input id="new" placeholder="add a step" aria-label="add a step"><button>+ add</button></form>
+<div class="bar"><div id="fill"></div></div>
+<p id="count"></p>
+<button id="reset">↺ reset</button>
+<script>
+const $=id=>document.getElementById(id);
+const steps={am:['cleanser','toner','serum','moisturiser','sunscreen'],pm:['cleanser','toner','serum','moisturiser']};
+let done={},tab='am';
+try{Object.assign(steps,JSON.parse(localStorage.getItem('skin-steps')))}catch(e){}
+const save=()=>{try{localStorage.setItem('skin-steps',JSON.stringify(steps))}catch(e){}};
+try{done=JSON.parse(localStorage.getItem('skin-tabs'))||{}}catch(e){}
+function progress(){
+ const n=steps[tab].filter(s=>done[tab+s]).length,t=steps[tab].length;
+ $('fill').style.width=(t?n/t*100:0)+'%';
+ $('count').textContent=t&&n==t?'all done ✨':n+' of '+t+' done';
+ try{localStorage.setItem('skin-tabs',JSON.stringify(done))}catch(e){}
+}
+function show(k){
+ tab=k;
+ $('am').setAttribute('aria-pressed',k=='am');$('pm').setAttribute('aria-pressed',k=='pm');
+ $('list').textContent='';
+ steps[k].forEach(s=>{
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML='<label><input type="checkbox"><span></span></label><button aria-label="remove step">×</button>';
+  const c=row.querySelector('input');c.checked=!!done[k+s];
+  row.querySelector('span').textContent=s;
+  c.onchange=()=>{done[k+s]=c.checked;progress()};
+  row.querySelector('button').onclick=()=>{steps[k]=steps[k].filter(x=>x!==s);delete done[k+s];save();show(k)};
+  $('list').append(row);
+ });
+ progress();
+}
+$('am').onclick=()=>show('am');$('pm').onclick=()=>show('pm');
+$('reset').onclick=()=>{done={};show(tab)};
+document.querySelector('form').onsubmit=e=>{e.preventDefault();const v=$('new').value.trim();if(v&&!steps[tab].includes(v)){steps[tab].push(v);$('new').value='';save();show(tab)}};
+show('am');
+</script></body></html>
